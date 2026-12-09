@@ -20,7 +20,7 @@ import { askDialog } from './dialog.mjs';
 import { activeReminderId, reminderPress, shouldShowReminder } from './rec-reminder.mjs';
 import { limit, refreshLimits } from './limits.mjs';
 import { audio, refreshAudio, changeVolume, toggleMic } from './audio.mjs';
-import { devices, refreshDevices, selectDevice } from './devices.mjs';
+import { devices, refreshDevices, selectDevice, selectInterview } from './devices.mjs';
 
 const STATE_DIR = path.join(os.homedir(), '.claude', 'deck-status');
 const NS = 'com.simone.agentdeck.';
@@ -232,6 +232,10 @@ function audioFace(settings) {
   if (settings.mode === 'camera') {
     const d = devices.cameras[settings.index];
     return { title: d ? `Camera\n${marquee(d.name)}\nIn app` : 'Camera\n-', color: '#555555' };
+  }
+  if (settings.mode === 'interview') {
+    const active = devices.current.input?.uid === settings.inputUid && (settings.outputUid ? devices.current.output?.uid === settings.outputUid : !!settings.outputName && devices.current.output?.name === settings.outputName);
+    return { title: `Interview\n${active ? 'Ready' : 'Set audio'}`, color: active ? '#1f7a46' : '#555555' };
   }
   if (settings.mode === 'soundSettings') return { title: 'Sound\nsettings', color: '#555555' };
   if (settings.mode === 'mic') {
@@ -571,6 +575,7 @@ const ACTIONS = {
   // Speaker volume up/down, or mute/unmute the default microphone.
   async audio({ settings }) {
     if (settings.mode === 'device') await selectDevice(settings.kind, settings.index);
+    else if (settings.mode === 'interview') await selectInterview(settings);
     else if (settings.mode === 'camera') {
       if (devices.cameras[settings.index]) execFile('/usr/bin/osascript', ['-e', 'display dialog "Select the camera in the video settings of Meet, Teams, or Zoom. macOS cannot switch it for every app." buttons {"OK"} default button "OK" with title "Camera"'], () => {});
     } else if (settings.mode === 'soundSettings') execFile('/usr/bin/open', ['x-apple.systempreferences:com.apple.Sound-Settings.extension'], () => {});
@@ -651,7 +656,7 @@ ws.onmessage = (e) => {
       keys.set(m.context, { action, settings: m.payload?.settings ?? {} });
       paint(m.context, true);
       if (action === 'agenda' && !agenda.length) refreshAgenda();
-      if (action === 'audio' && ['device', 'deviceStatus', 'camera'].includes(m.payload?.settings?.mode)) refreshDevices().then(repaintAll);
+      if (action === 'audio' && ['device', 'deviceStatus', 'camera', 'interview'].includes(m.payload?.settings?.mode)) refreshDevices().then(repaintAll);
       animate();
       break;
     case 'willDisappear':
@@ -705,7 +710,7 @@ setInterval(() => { for (const [c, k] of keys) if (k.action === 'clock') paint(c
 // Volume and mic can change outside the deck, so audio keys re-read them while visible.
 setInterval(async () => {
   if (![...keys.values()].some((k) => k.action === 'audio')) return;
-  if ([...keys.values()].some((k) => k.action === 'audio' && ['device', 'deviceStatus', 'camera'].includes(k.settings.mode))) await refreshDevices();
+  if ([...keys.values()].some((k) => k.action === 'audio' && ['device', 'deviceStatus', 'camera', 'interview'].includes(k.settings.mode))) await refreshDevices();
   await refreshAudio();
   for (const [c, k] of keys) if (k.action === 'audio') paint(c);
 }, 2000);

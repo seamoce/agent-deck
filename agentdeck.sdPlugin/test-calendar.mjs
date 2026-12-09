@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { expand } from './calendar.mjs';
 
+test('Google iCal IANA time zones and all-day dates', () => {
+  const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:timed', 'DTSTART;TZID=America/New_York:20260701T090000', 'DTEND;TZID=America/New_York:20260701T100000', 'SUMMARY:Meeting', 'END:VEVENT', 'BEGIN:VEVENT', 'UID:allday', 'DTSTART:20260701', 'DTEND:20260702', 'SUMMARY:Holiday', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const events = expand(ics, Date.parse('2026-07-01T00:00:00Z'), Date.parse('2026-07-03T00:00:00Z'));
+  assert.equal(events.length, 1);
+  assert.equal(new Date(events[0].start).toISOString(), '2026-07-01T13:00:00.000Z');
+});
+
 function dates(rule, { start = '20251226T090000Z', from = '2026-01-01', to = '2026-02-01', extra = '' } = {}) {
   const ics = [
     'BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:monthly-test',

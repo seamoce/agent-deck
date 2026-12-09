@@ -38,6 +38,23 @@ async function refresh() {
   }
 }
 
+export function findInterviewDevices(state, settings) {
+  const inputs = state.input.filter((d) => d.uid === settings.inputUid);
+  const outputs = state.output.filter((d) => settings.outputUid ? d.uid === settings.outputUid : d.name === settings.outputName);
+  if (inputs.length !== 1 || outputs.length !== 1) throw new Error('Interview devices missing or ambiguous');
+  return { input: inputs[0], output: outputs[0] };
+}
+
+export async function selectInterview(settings) {
+  await refreshDevices();
+  if (devices.error) throw new Error(devices.error);
+  const chosen = findInterviewDevices(devices, settings);
+  await exec(SWITCH, ['-t', 'input', '-u', chosen.input.uid]);
+  await exec(SWITCH, ['-t', 'output', '-u', chosen.output.uid]);
+  await refreshDevices();
+  if (devices.current.input?.uid !== chosen.input.uid || devices.current.output?.uid !== chosen.output.uid) throw new Error('Interview selection could not be verified');
+}
+
 export async function selectDevice(type, index) {
   const device = devices[type]?.[index];
   if (!device || !['input', 'output'].includes(type)) throw new Error('Device unavailable');

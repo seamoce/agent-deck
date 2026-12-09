@@ -87,7 +87,7 @@ const SCREEN = [
 // Each profile lists its pressable keys in reading order; the installer skips the
 // screen cells. `null` leaves a key empty. Screen tiles are the same in every profile.
 // `extra` appends machine-only keys from deck.local.mjs, e.g. { Git: [{ type: 'run', ... }] }.
-export default ({ projects = [], terminal, handy, calendar, meetings = {}, device = HSV293SV3, screen = SCREEN, extra = {} } = {}) => {
+export default ({ projects = [], terminal, handy, calendar, meetings = {}, interview = {}, device = HSV293SV3, screen = SCREEN, extra = {} } = {}) => {
   const keyCount = (device.cols - device.screenCols.length) * device.rows;
   const room = keyCount - 1; // after the Back key
   const rec = (mode, label) => ({ type: 'meeting', mode, label, color: C.voice, ...meetings });
@@ -128,7 +128,7 @@ export default ({ projects = [], terminal, handy, calendar, meetings = {}, devic
         ...Array.from({ length: 5 }, (_, index) => ({ type: 'audio', mode: 'device', kind: 'input', index })),
         ...Array.from({ length: 5 }, (_, index) => ({ type: 'audio', mode: 'device', kind: 'output', index })),
         ...Array.from({ length: 3 }, (_, index) => ({ type: 'audio', mode: 'camera', index })),
-        { type: 'audio', mode: 'soundSettings', label: 'Sound\nsettings' },
+        { type: 'audio', mode: 'interview', label: 'Interview', ...interview },
       ],
 
       // Upcoming Outlook meetings (calendar URL in deck.local.mjs); press one for a briefing.

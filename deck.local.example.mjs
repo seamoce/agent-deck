@@ -8,6 +8,10 @@ export default {
   // Optional: Handy binary for the Dictate keys, if not in the usual install folder.
   // handy: 'C:\\Program Files\\Handy\\handy.exe',
 
+  // Optional: Devices > Interview selects a specific input UID and output name or UID.
+  // List UIDs with: SwitchAudioSource -a -f json
+  // interview: { inputUid: 'your-input-uid', outputName: 'Meeting' },
+
   // Optional: meeting recorder (Rec key). Defaults: ~/Documents/Meetings, default mic, no system audio.
   // meetings: {
   //   dir: '~/Documents/Meetings',

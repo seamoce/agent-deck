@@ -50,10 +50,10 @@ function stamp(value, p = {}) {
   const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{2})?(Z)?$/);
   if (!m) return null;
   const [y, mo, d, h = 0, mi = 0] = m.slice(1, 6).map(Number);
-  const zone = m[6] ? 'UTC' : ZONES[p.TZID] ?? 'Europe/Berlin';
+  const zone = m[6] ? 'UTC' : ZONES[p.TZID] ?? p.TZID ?? 'Europe/Berlin';
   let t;
   try { t = zoned([y, mo, d, h, mi], zone); } catch { return null; }
-  return { t, allDay: p.VALUE === 'DATE', ymd: [y, mo, d], hm: [h, mi], zone };
+  return { t, allDay: p.VALUE === 'DATE' || !m[4], ymd: [y, mo, d], hm: [h, mi], zone };
 }
 
 function parseRule(s) {
