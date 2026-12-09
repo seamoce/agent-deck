@@ -97,6 +97,7 @@ export default ({ projects = [], terminal, handy, calendar, meetings = {}, devic
     calendar,
     device,
     screen: screen.map((s) => ({ type: 'status', ...s })),
+    profileScreens: { Devices: ['input', 'output', 'camera'].map((kind) => ({ type: 'audio', mode: 'deviceStatus', kind })) },
     profiles: {
       // Left-hand layout (deck left of the keyboard). The two left columns hold voice and
       // audio, which reach best: Dictate, Rec and Mic, then Vol + over Vol -. Menus fill the rest.
@@ -118,7 +119,16 @@ export default ({ projects = [], terminal, handy, calendar, meetings = {}, devic
         { type: 'teams', label: 'Share\nwindow', color: C.audio },
         menu('Agenda', 'Agenda'),
         { type: 'status', label: 'Agents' },
-        { type: 'prompt', label: 'Review\ndiff', text: PROMPTS[0][1], color: C.prompt },
+        menu('Devices', 'Devices'),
+      ],
+
+      // Audio choices are discovered live; camera choices must be selected inside the meeting app.
+      Devices: [
+        back,
+        ...Array.from({ length: 5 }, (_, index) => ({ type: 'audio', mode: 'device', kind: 'input', index })),
+        ...Array.from({ length: 5 }, (_, index) => ({ type: 'audio', mode: 'device', kind: 'output', index })),
+        ...Array.from({ length: 3 }, (_, index) => ({ type: 'audio', mode: 'camera', index })),
+        { type: 'audio', mode: 'soundSettings', label: 'Sound\nsettings' },
       ],
 
       // Upcoming Outlook meetings (calendar URL in deck.local.mjs); press one for a briefing.

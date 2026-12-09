@@ -125,7 +125,7 @@ async function buildProfiles() {
   const config = (await import(pathToFileURL(path.join(ROOT, 'deck.config.mjs')))).default;
   const localFile = path.join(ROOT, 'deck.local.mjs');
   const local = fs.existsSync(localFile) ? (await import(pathToFileURL(localFile))).default : {};
-  const { profiles, terminal, handy, calendar, device: geo, screen } = config(local);
+  const { profiles, terminal, handy, calendar, device: geo, screen, profileScreens = {} } = config(local);
   const common = { terminal, ...(handy ? { handy } : {}), ...(calendar ? { calendar } : {}) };
 
   // Grid cells in reading order, split into pressable keys and display-only screen cells.
@@ -149,7 +149,7 @@ async function buildProfiles() {
       if (specs.length > keyCells.length) throw new Error(`profile ${name} has ${specs.length} keys, the deck has ${keyCells.length}`);
       const layout = new Array(cells.length).fill(null);
       specs.forEach((spec, n) => { layout[keyCells[n]] = spec; });
-      screenCells.forEach((cell, n) => { layout[cell] = screen[n] ?? null; });
+      screenCells.forEach((cell, n) => { layout[cell] = (profileScreens[name] ?? screen)[n] ?? null; });
       const keys = layout.map((spec, i) => keyFor(spec, i, device, { ...common, device }));
       fs.writeFileSync(path.join(ddir, `${name}.json`), JSON.stringify({ infobars: [], keys, sliders: [] }, null, 2));
       fs.rmSync(path.join(ddir, `${name}.json.temp`), { force: true });
