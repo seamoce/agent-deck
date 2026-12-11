@@ -1,11 +1,13 @@
 // Provider usage limits for the limit tiles. Same sources as the open-source Token Monitor:
 //   - claude:   api.anthropic.com/api/oauth/usage with the Claude Code OAuth token
+//               (~/.claude/.credentials.json, or the macOS Keychain item "Claude Code-credentials")
 //   - codex:    chatgpt.com/backend-api/wham/usage with the Codex CLI token
 //   - opencode: opencode.ai/zen/go/v1/usage with the Go key from opencode's auth.json. If that is
 //               unavailable, the cost of Go assistant messages is summed from the local opencode.db
 //               and compared with the published plan limits (misses usage from other machines).
 // Tokens are read from the CLIs' own credential files and only ever sent to their own vendor.
 // Nothing here refreshes a token: the CLIs do that themselves, until then the tile shows "login".
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,9 +37,21 @@ const asMs = (v) => {
 
 // ---------- claude ----------
 
-async function claude(window) {
+// macOS Claude Code keeps the OAuth token in the Keychain; other platforms (and older builds) use the file.
+function claudeCredentials() {
   const file = path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(home, '.claude'), '.credentials.json');
-  const oauth = readJson(file).claudeAiOauth;
+  try { return readJson(file); } catch { /* no file -> try the keychain */ }
+  if (process.platform !== 'darwin') throw Object.assign(new Error('login'), { status: 401 });
+  let out;
+  try {
+    out = execFileSync('security', ['find-generic-password', '-s', 'Claude Code-credentials', '-w'],
+      { encoding: 'utf8', maxBuffer: 4 << 20, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch { throw Object.assign(new Error('login'), { status: 401 }); }
+  return JSON.parse(out);
+}
+
+async function claude(window) {
+  const oauth = claudeCredentials().claudeAiOauth;
   if (!oauth?.accessToken || (oauth.expiresAt && oauth.expiresAt < Date.now())) throw Object.assign(new Error('login'), { status: 401 });
   const usage = await getJson('https://api.anthropic.com/api/oauth/usage', {
     authorization: `Bearer ${oauth.accessToken}`,
